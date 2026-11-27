@@ -3,7 +3,7 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tests](https://img.shields.io/badge/tests-6%2F6%20passing-brightgreen.svg)](tests/)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24612716-blue.svg)](https://doi.org/10.5281/zenodo.24612716)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24612715-blue.svg)](https://doi.org/10.5281/zenodo.24612715)
 
 **Production-grade scientific benchmark and Python package coupling Navier-Stokes finite element computational fluid dynamics (CFD) with physics-guided machine learning (PGML) surrogates for 3D arterial stenosis hemodynamics.**
 
@@ -139,7 +139,7 @@ jupyter notebook notebooks/
 
 If you use this benchmark, surrogate model, or dataset in your research, please cite:
 
-> Roman, J. E. (2026). *HemoDyn-AI: Physics-Guided Residual Machine Learning Surrogates for 3D Hemodynamics in Constricted Arterial Geometries* [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.24612716
+> Roman, J. E. (2026). *HemoDyn-AI: Physics-Guided Residual Machine Learning Surrogates for 3D Hemodynamics in Constricted Arterial Geometries* [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.24612715
 
 ```bibtex
 @misc{roman2026hemodyn,
@@ -148,8 +148,8 @@ If you use this benchmark, surrogate model, or dataset in your research, please 
   year         = {2026},
   publisher    = {Zenodo},
   note         = {Preprint},
-  doi          = {10.5281/zenodo.24612716},
-  url          = {https://doi.org/10.5281/zenodo.24612716}
+  doi          = {10.5281/zenodo.24612715},
+  url          = {https://doi.org/10.5281/zenodo.24612715}
 }
 ```
 
