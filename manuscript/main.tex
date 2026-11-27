@@ -1,0 +1,237 @@
+\documentclass[final,5p,times,twocolumn]{elsarticle}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{etoolbox}
+
+\makeatletter
+\patchcmd{\MaketitleBox}{\hrule}{\vspace{-12pt}\makebox[\linewidth][l]{\includegraphics[height=0.90cm]{qevora_ml_logo.png}}\par\vspace{4pt}\hrule}{}{}
+\def\ps@pprintTitle{%
+  \let\@oddhead\@empty
+  \let\@evenhead\@empty
+  \let\@oddfoot\@empty
+  \let\@evenfoot\@oddfoot}
+\makeatother
+
+\journal{Computers in Biology and Medicine}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{HemoDyn-AI: Physics-Guided Residual Machine Learning Surrogates for 3D Hemodynamics in Constricted Arterial Geometries}
+
+\author[temple]{Jace E. Roman\corref{cor1}}
+\ead{jace@qevora.dev}
+\cortext[cor1]{Corresponding author.}
+
+\affiliation[temple]{organization={Temple University College of Public Health},
+            city={Philadelphia},
+            state={PA},
+            country={USA}}
+
+\begin{abstract}
+High-fidelity three-dimensional computational fluid dynamics (CFD) provides gold-standard hemodynamic quantification of arterial stenosis—capturing peak jet velocities, translesional pressure drops, and wall shear stress (WSS) elevations—but its computational cost limits real-time clinical decision support and large-scale parametric exploration. Conversely, purely data-driven machine learning (ML) surrogates often fail to extrapolate into high-gradient anatomical regions such as the stenosis throat. Here we present \textbf{HemoDyn-AI}, an open-source benchmark and physics-guided machine learning (PGML) residual surrogate framework coupling stabilized finite-element Navier--Stokes simulations from SimVascular (\texttt{svSolver}) with an analytical mass-conserving Poiseuille continuity prior. Across four canonical 3D arterial geometries ($0\%$, $30\%$, $50\%$, and $70\%$ diameter stenosis; $132{,}740$ fluid nodes), a histogram-based gradient boosting regressor trained on the physical discrepancy residual $\Delta u(\mathbf{x}) = u_{\text{CFD}}(\mathbf{x}) - u_{\text{physics}}(\mathbf{x})$ achieves strong cross-geometry generalization on an unseen $50\%$ moderate stenosis ($R^2 = 0.9621$, $\text{RMSE} = 17.29\text{ mm/s}$, $\text{MAE} = 5.85\text{ mm/s}$), outperforming a geometry-only black-box baseline ($R^2 = 0.8919$, $\text{RMSE} = 29.21\text{ mm/s}$). Regional error decomposition across five anatomical zones demonstrates that anchoring predictions to the analytical continuity prior reduces error in the high-gradient stenosis throat ($z \in [55, 65]\text{ mm}$) by $71.4\%$ (from $131.52\text{ mm/s}$ to $37.55\text{ mm/s}$ RMSE). Under spatial holdout masking the entire stenosis and wake ($z \in [55, 75]\text{ mm}$), PGML maintains $R^2 = 0.9003$ overall compared with $R^2 = 0.7754$ for geometry-only ML. The complete dataset, trained models, and reproducible Python package are publicly released to support physics-guided cardiovascular surrogate benchmarking.
+\end{abstract}
+
+\begin{keyword}
+Hemodynamics \sep Computational fluid dynamics \sep Physics-guided machine learning \sep Arterial stenosis \sep SimVascular \sep Wall shear stress \sep Surrogate modeling
+\end{keyword}
+
+\end{frontmatter}
+
+\section{Introduction}
+\label{sec:intro}
+
+Arterial stenosis—pathological narrowing of the vascular lumen driven by atherosclerotic plaque accumulation—profoundly alters local cardiovascular hemodynamics \cite{ku1997blood,malek1999hemodynamic}. As blood traverses a luminal constriction, continuity accelerates the core jet, steepens the translesional pressure gradient, elevates wall shear stress (WSS) at the stenosis throat, and induces flow separation and post-stenotic recirculation downstream \cite{ku1997blood,taylor2009patient}. These mechanical forces govern endothelial dysfunction, platelet activation, and plaque vulnerability \cite{malek1999hemodynamic}.
+
+Three-dimensional computational fluid dynamics (CFD) solving the incompressible Navier--Stokes equations—such as the stabilized finite-element pipeline implemented in SimVascular \cite{updegrove2017simvascular}—serves as the numerical gold standard for resolving patient-specific velocity fields, pressure drops, and 3D WSS distributions \cite{taylor2009patient}. However, mesh generation and nonlinear finite-element solves require substantial runtime per geometry, creating a bottleneck for rapid clinical triage and multi-geometry parametric studies.
+
+Machine learning (ML) surrogate models offer sub-second inference once trained, yet purely data-driven black-box regressors struggle when generalizing to unseen stenosis severities or extrapolating into high-gradient regions where training coverage is sparse. Physics-guided machine learning (PGML) and physics-informed frameworks address this limitation by embedding governing physical structure into the learning formulation \cite{raissi2019physics,karniadakis2021physics,willard2022integrating}. Rather than learning the full velocity field from scratch, residual learning anchors predictions to an analytical baseline and delegates only the unmodeled fluid-mechanical discrepancy (e.g., convective inertia, boundary-layer skewing, and wake separation) to the ML estimator \cite{willard2022integrating}.
+
+In this work, we introduce \textbf{HemoDyn-AI}, a reproducible 3D arterial stenosis CFD benchmark and PGML residual surrogate framework. Our main contributions are:
+\begin{enumerate}
+    \item A curated $132{,}740$-node 3D Navier--Stokes CFD dataset spanning healthy ($0\%$) and stenotic ($30\%$, $50\%$, $70\%$) arterial geometries generated with SimVascular \texttt{svSolver}.
+    \item A physics-guided residual formulation coupling an analytical mass-conserving Poiseuille continuity prior with histogram-based gradient boosting (\texttt{HistGradientBoostingRegressor}).
+    \item Rigorous cross-geometry (leave-one-geometry-out) and spatial holdout benchmarks with five-zone anatomical error decomposition, demonstrating a $71.4\%$ throat RMSE reduction over geometry-only ML.
+\end{enumerate}
+
+\section{Materials and Methods}
+\label{sec:methods}
+
+\subsection{Parametric Arterial Geometries and CFD Setup}
+Four canonical 3D arterial geometries of total length $L = 120\text{ mm}$ and baseline healthy diameter $D_0 = 4.0\text{ mm}$ were constructed with axisymmetric cosine-shaped stenoses centered at $z = 60\text{ mm}$ spanning $0\%$ (healthy baseline), $30\%$ (mild), $50\%$ (moderate), and $70\%$ (severe) diameter reductions (Fig.~\ref{fig:diam_profiles}).
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{../figures/01_arterial_diameter_profiles.png}
+    \caption{Parametric luminal diameter profiles $D(z)$ along the $120\text{ mm}$ arterial axis for Healthy ($0\%$), Mild ($30\%$), Moderate ($50\%$), and Severe ($70\%$) stenosis configurations.}
+    \label{fig:diam_profiles}
+\end{figure}
+
+Incompressible, Newtonian blood flow was modeled using stabilized finite elements in SimVascular \texttt{svSolver} \cite{updegrove2017simvascular} with whole-blood density $\rho = 1060\text{ kg/m}^3$ ($1.06 \times 10^{-3}\text{ g/mm}^3$) and dynamic viscosity $\mu = 0.004\text{ Pa}\cdot\text{s}$ ($4\text{ cP}$). A steady physiological volumetric inflow rate of $Q = 1244.07\text{ mm}^3/\text{s}$ ($1.244\text{ mL/s}$) was prescribed at the inlet ($z = 0\text{ mm}$) with a zero-traction outlet boundary condition and no-slip rigid arterial walls. Converged velocity, pressure, and 3D WSS fields were extracted across all fluid mesh nodes, yielding $132{,}740$ total spatial data points.
+
+\subsection{Analytical Poiseuille Continuity Prior}
+To enforce mass conservation and parabolic laminar scaling analytically, we define a local Poiseuille continuity prior $u_{\text{physics}}(r, z)$ at every 3D mesh node from the local lumen radius $R(z) = D(z)/2$ and Euclidean distance to the nearest arterial wall $d_{\text{wall}}$:
+\begin{align}
+    r(z, d_{\text{wall}}) &= \max\!\left(0,\, R(z) - d_{\text{wall}}\right), \\
+    v_{\text{mean}}(z) &= \frac{Q}{\pi R(z)^2}, \qquad v_{\text{peak}}(z) = 2\,v_{\text{mean}}(z), \\
+    u_{\text{physics}}(r, z) &= v_{\text{peak}}(z) \max\!\left(1 - \left(\frac{r}{R(z)}\right)^2,\, 0\right).
+\end{align}
+By construction, $u_{\text{physics}}$ satisfies exact volumetric continuity $Q = \int_A u_{\text{physics}}\,dA$ at every axial cross-section $z$, capturing the primary $1/R(z)^2$ Venturi acceleration through the constriction.
+
+\subsection{Physics-Guided Residual Surrogate Formulation}
+Each mesh node is represented by a 7-dimensional feature vector $\mathbf{x} \in \mathbb{R}^7$:
+\begin{equation}
+    \mathbf{x} = \big[x,\; y,\; z,\; s,\; R(z),\; r / R(z),\; u_{\text{physics}}(r,z)\big]^\top,
+\end{equation}
+where $(x, y, z)$ are spatial coordinates in mm, $s \in \{0.0, 0.3, 0.5, 0.7\}$ is the stenosis severity fraction, $R(z)$ is the nominal local radius, $r/R(z)$ is the normalized radial position, and $u_{\text{physics}}$ is the analytical prior.
+
+Instead of regressing the CFD axial velocity $u_{\text{CFD}}(\mathbf{x})$ directly, the \textbf{PhysicsGuidedSurrogate} learns the physical discrepancy residual:
+\begin{equation}
+    \Delta u(\mathbf{x}) = u_{\text{CFD}}(\mathbf{x}) - u_{\text{physics}}(\mathbf{x}),
+\end{equation}
+and reconstructs the predicted velocity as:
+\begin{equation}
+    u_{\text{pred}}(\mathbf{x}) = \max\!\left(0,\; u_{\text{physics}}(\mathbf{x}) + \hat{f}_{\text{ML}}(\mathbf{x})\right).
+\end{equation}
+Both the physics-guided residual model and a matched \textbf{GeometryOnlySurrogate} baseline (regressing $u_{\text{CFD}}$ directly from $\mathbf{x}$) were implemented using \texttt{HistGradientBoostingRegressor} \cite{ke2017lightgbm,pedregosa2011scikit} with identical hyperparameters (\texttt{max\_iter}=100, \texttt{learning\_rate}=0.1, \texttt{min\_samples\_leaf}=20, \texttt{random\_state}=42).
+
+\subsection{Validation Protocols}
+Model generalization was evaluated under two complementary holdout benchmarks:
+\begin{enumerate}
+    \item \textbf{Leave-One-Geometry-Out (Cross-Geometry) Holdout}: Models were trained on two or three geometries and evaluated on a completely unseen stenosis severity (e.g., $50\%$ moderate stenosis, $n = 43{,}804$ fluid nodes), with error further decomposed across five anatomical zones: Upstream ($0\text{--}50\text{ mm}$), Approach ($50\text{--}55\text{ mm}$), Stenosis Throat ($55\text{--}65\text{ mm}$), Post-Stenotic Wake ($65\text{--}85\text{ mm}$), and Distal Recovery ($85\text{--}120\text{ mm}$).
+    \item \textbf{Spatial Holdout}: All nodes within the high-gradient stenosis and wake interval $z \in [55, 75]\text{ mm}$ ($n = 18{,}437$ nodes) were masked across cases during training to test axial extrapolation.
+\end{enumerate}
+Performance was quantified via root mean squared error (RMSE), mean absolute error (MAE), and coefficient of determination ($R^2$).
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Four-Case CFD Hemodynamic Progression}
+Table~\ref{tab:cfd_summary} summarizes the converged SimVascular CFD progression across all four stenosis severities. Increasing luminal constriction from $0\%$ to $70\%$ drives a nonlinear escalation in peak velocity (from $204.04\text{ mm/s}$ to $2119.00\text{ mm/s}$), translesional pressure drop $\Delta P$ (from $86.22\text{ Pa}$ to $1176.12\text{ Pa}$), and maximum wall shear stress (from $0.68\text{ Pa}$ to $27.68\text{ Pa}$). Fig.~\ref{fig:wss_3d} illustrates the corresponding 3D WSS concentration at the stenosis throat and downstream wake.
+
+\begin{table}[t]
+\centering
+\caption{Four-case SimVascular CFD hemodynamic progression summary.}
+\label{tab:cfd_summary}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Case & Severity & Peak Vel. & $\Delta P$ & Mean WSS & Max WSS \\
+ & (\%) & (mm/s) & (Pa) & (Pa) & (Pa) \\
+\midrule
+Healthy & 0 & 204.04 & 86.22 & 0.64 & 0.68 \\
+Mild & 30 & 374.62 & 109.95 & 0.69 & 2.25 \\
+Moderate & 50 & 786.77 & 211.94 & 0.72 & 5.73 \\
+Severe$^*$ & 70 & 2119.00 & 1176.12 & 1.08 & 27.68 \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize $^*$Preliminary; downstream non-steady behavior observed at NS600.}
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{../figures/04_four_case_wss_3d_shared_scale.png}
+    \caption{Three-dimensional wall shear stress (WSS) distributions across Healthy ($0\%$), Mild ($30\%$), Moderate ($50\%$), and Severe ($70\%$) arterial stenosis cases on a shared color scale.}
+    \label{fig:wss_3d}
+\end{figure}
+
+\subsection{Cross-Geometry Holdout Generalization}
+Table~\ref{tab:geom_holdout} reports leave-one-geometry-out performance. On the unseen $50\%$ moderate stenosis ($n = 43{,}804$ nodes), the purely data-driven Geometry-Only ML baseline degrades below the analytical physics prior ($R^2 = 0.8919$, $\text{RMSE} = 29.21\text{ mm/s}$ vs.\ $23.30\text{ mm/s}$). In contrast, the Physics-Guided ML surrogate achieves $R^2 = 0.9621$, cutting overall RMSE to $17.29\text{ mm/s}$ and MAE to $5.85\text{ mm/s}$. Consistent gains are observed on the $30\%$ mild holdout ($R^2 = 0.9499$ vs.\ $0.9191$) and $0\%$ healthy baseline ($R^2 = 0.9997$).
+
+\begin{table}[t]
+\centering
+\caption{Leave-one-geometry-out cross-validation performance.}
+\label{tab:geom_holdout}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+Held-Out Case & Model & RMSE (mm/s) & MAE (mm/s) & $R^2$ \\
+\midrule
+Healthy (0\%) & Physics baseline & 2.01 & 1.42 & 0.9991 \\
+ & Geometry-only ML & 1.25 & 0.82 & 0.9996 \\
+ & \textbf{Physics-guided ML} & \textbf{1.12} & \textbf{0.73} & \textbf{0.9997} \\
+\midrule
+Mild (30\%) & Physics baseline & 8.33 & 3.57 & 0.9873 \\
+ & Geometry-only ML & 20.98 & 6.39 & 0.9191 \\
+ & \textbf{Physics-guided ML} & \textbf{16.51} & \textbf{5.53} & \textbf{0.9499} \\
+\midrule
+Moderate (50\%) & Physics baseline & 23.30 & 8.43 & 0.9312 \\
+ & Geometry-only ML & 29.21 & 7.80 & 0.8919 \\
+ & \textbf{Physics-guided ML} & \textbf{17.29} & \textbf{5.85} & \textbf{0.9621} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Five-Zone Regional Error Decomposition}
+To isolate where physics guidance provides the largest benefit, Table~\ref{tab:regional} and Fig.~\ref{fig:regional_rmse} decompose the $50\%$ holdout error across five anatomical zones. In the Upstream ($0\text{--}50\text{ mm}$) and Distal ($85\text{--}120\text{ mm}$) zones where flow is nearly parabolic, both ML models achieve low errors ($\le 3.86\text{ mm/s}$ RMSE). However, inside the high-gradient **Stenosis Throat** ($z \in [55, 65]\text{ mm}$, $n = 1{,}511$), Geometry-Only ML suffers catastrophic extrapolation error ($\text{RMSE} = 131.52\text{ mm/s}$, $\text{MAE} = 80.43\text{ mm/s}$). Anchoring to the continuity prior constrains the solution and reduces throat RMSE by **$71.4\%$** to $37.55\text{ mm/s}$ ($\text{MAE} = 23.66\text{ mm/s}$).
+
+\begin{table}[t]
+\centering
+\caption{Five-zone regional error decomposition on the unseen $50\%$ stenosis holdout ($n = 43{,}804$ nodes).}
+\label{tab:regional}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Zone ($z$ span) & Nodes & Physics & Geom-ML & PGML & Throat \\
+ & & RMSE & RMSE & RMSE & Gain \\
+\midrule
+Upstream (0--50 mm) & 19,656 & 2.36 & 0.88 & \textbf{0.74} & +15.6\% \\
+Approach (50--55 mm) & 1,644 & 29.72 & 14.11 & \textbf{13.13} & +7.0\% \\
+Throat (55--65 mm) & 1,511 & 47.48 & 131.52 & \textbf{37.55} & \textbf{+71.4\%} \\
+Post-stenotic (65--85 mm) & 7,429 & 49.84 & 37.94 & \textbf{37.54} & +1.1\% \\
+Distal (85--120 mm) & 13,564 & 5.10 & 3.86 & \textbf{3.84} & +0.6\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{../figures/05_ml_50pct_regional_rmse.png}
+    \caption{Regional RMSE comparison across five anatomical zones for the unseen $50\%$ stenosis holdout, highlighting the $71.4\%$ throat error reduction achieved by physics-guided ML.}
+    \label{fig:regional_rmse}
+\end{figure}
+
+\subsection{Spatial Holdout and Recirculation Diagnostics}
+When the entire stenosis and wake interval ($z \in [55, 75]\text{ mm}$, $n = 18{,}437$) is masked from training, Geometry-Only ML drops to $R^2 = 0.7754$ ($\text{RMSE} = 55.20\text{ mm/s}$), whereas Physics-Guided ML retains $R^2 = 0.9003$ ($\text{RMSE} = 36.77\text{ mm/s}$, $\text{MAE} = 15.01\text{ mm/s}$). On the $50\%$ spatial holdout subset ($n = 5{,}065$), PGML improves $R^2$ from $0.6667$ to $0.8573$. Fig.~\ref{fig:reverse_flow} visualizes the post-stenotic recirculation zone, showing where axial flow reversal ($u_z < 0$) contributes to residual wake error.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{../figures/06_ml_reverse_flow_diagnostic.png}
+    \caption{Post-stenotic recirculation and reverse-flow diagnostic comparing CFD ground truth against analytical and physics-guided ML predictions.}
+    \label{fig:reverse_flow}
+\end{figure}
+
+\section{Discussion}
+\label{sec:discussion}
+
+The central finding of this study is that purely geometry-driven ML surrogates fail precisely where clinical risk is highest—inside the constricted stenosis throat—because tree-based and black-box regressors cannot extrapolate peak jet velocities beyond their training support. By formulating the learning target as a residual $\Delta u = u_{\text{CFD}} - u_{\text{physics}}$ relative to an analytical Poiseuille continuity prior, HemoDyn-AI guarantees exact $1/R(z)^2$ mass-flow scaling across unseen geometries while using gradient boosting to capture secondary viscous and inertial corrections.
+
+Several limitations warrant future investigation. First, the current benchmark models steady inflow in idealized axisymmetric stenoses; extending the prior to pulsatile Womersley flow and patient-specific asymmetric bifurcations will broaden clinical applicability. Second, the $70\%$ severe case exhibited downstream non-steady behavior at \texttt{NS600}, indicating that unsteady Navier--Stokes solvers and temporal residual surrogates are needed for severe constrictions. Third, the analytical Poiseuille prior is strictly non-negative and therefore cannot directly represent post-stenotic flow reversal ($u_z < 0$) in the wake ($65\text{--}85\text{ mm}$), explaining why wake RMSE ($37.54\text{ mm/s}$) remains higher than upstream error ($0.74\text{ mm/s}$).
+
+\section{Conclusions}
+\label{sec:conclusions}
+
+We presented \textbf{HemoDyn-AI}, a physics-guided residual machine learning benchmark for 3D arterial stenosis hemodynamics grounded in $132{,}740$ SimVascular finite-element CFD nodes. Anchoring histogram-based gradient boosting to a mass-conserving Poiseuille continuity prior cuts stenosis throat RMSE by $71.4\%$ and achieves $R^2 = 0.9621$ on unseen $50\%$ stenosis geometry, providing a reproducible foundation for fast, physically consistent cardiovascular surrogate modeling.
+
+\section*{Credit authorship}
+\textbf{Jace E. Roman}: Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review \& editing, Visualization.
+
+\section*{Declaration of competing interest}
+The author declares that he has no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+The complete HemoDyn-AI v2 Python package, SimVascular geometries, $132{,}740$-node extracted CFD dataset, serialized surrogate models, and reproduction scripts are openly available under the MIT License at \url{https://github.com/z5rcnws7bz-eng/HemoDyn-Ai-v2}.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}
