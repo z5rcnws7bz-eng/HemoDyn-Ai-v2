@@ -1,0 +1,5 @@
+Subgroup,N,PGML_RMSE_pct,PGML_R2,SRU50_Acc,PGML50_Acc
+All Holdout (N=500),500,3.83,0.9685,0.808,0.964
+Contralateral Severe,84,4.93,0.9496,0.75,0.9524
+Heavy Calcification (>=0.65),178,3.94,0.9721,0.809,0.9663
+Steep Angle (>62 deg),61,4.1,0.973,0.7377,0.9836

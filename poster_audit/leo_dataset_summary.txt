@@ -1,0 +1,4 @@
+Feature matrix shape: (132740, 7)
+Healthy — training: 44097 points
+30% stenosis — training: 44839 points
+50% stenosis — held out: 43804 points

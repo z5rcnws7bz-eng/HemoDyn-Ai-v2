@@ -20,6 +20,10 @@ Developed by **Jace E. Roman** at **Temple University** (Philadelphia, PA).
 
 ---
 
+## Symposium poster
+
+[Computational Hemodynamics and Physics-Guided Machine Learning for Arterial Stenosis Prediction](poster/HemoDyn-AI-Symposium-Poster.pdf) is the revised 48 × 36 inch symposium poster. Figure 1 is the [workflow diagram](poster/figures/figure_01.pdf) ([SVG](poster/figures/figure_01.svg)), and Figure 4 is the [CFD wall-shear-stress panel](poster/figures/figure_04.png).
+
 ## Benchmark Overview
 
 ```mermaid

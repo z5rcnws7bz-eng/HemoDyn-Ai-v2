@@ -1,0 +1,236 @@
+\documentclass[final,5p,times,twocolumn]{elsarticle}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{etoolbox}
+
+\makeatletter
+\patchcmd{\MaketitleBox}{\hrule}{\vspace{-12pt}\makebox[\linewidth][l]{\includegraphics[height=0.90cm]{../../manuscript/qevora_ml_logo.png}}\par\vspace{4pt}\hrule}{}{}
+\def\ps@pprintTitle{%
+  \let\@oddhead\@empty
+  \let\@evenhead\@empty
+  \let\@oddfoot\@empty
+  \let\@evenfoot\@oddfoot}
+\makeatother
+
+\journal{Computers in Biology and Medicine}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{HemoDyn-AI Carotid: Physics-Guided Inverse Machine Learning and Conformal Uncertainty Quantification for Non-Invasive NASCET Stenosis and Hemodynamic Assessment from Duplex Ultrasound}
+
+\author[1]{Jace E. Roman\corref{cor1}}
+\ead{jace@qevora.dev}
+\cortext[cor1]{Corresponding author.}
+
+\author[2]{Christopher Baldasano}
+\ead{chris@redoxedu.com}
+
+\affiliation[1]{organization={Temple University College of Public Health},
+            city={Philadelphia},
+            state={PA},
+            country={USA}}
+
+\affiliation[2]{organization={Redox Education; Temple University Emerging Biotechnology Group},
+            city={Philadelphia},
+            state={PA},
+            country={USA}}
+
+\begin{abstract}
+Duplex ultrasonography (DUS) is the universal first-line screening modality for extracranial carotid artery stenosis, yet standard velocity thresholds---such as the 2003 Society of Radiologists in Ultrasound (SRU) consensus criterion ($\text{PSV} \ge 125\text{ cm/s}$ for $\ge 50\%$ stenosis)---suffer from limited specificity ($64.2\%$ in multicenter audits) and frequent discordance against computed tomography angiography (CTA) under North American Symptomatic Carotid Endarterectomy Trial (NASCET) grading. Contralateral flow compensation, Doppler beam-to-vessel angle errors, acoustic calcification shadowing, and pulsatile waveform damping routinely push borderline lesions across the $50\%$ and $70\%$ surgical thresholds that govern carotid endarterectomy (CEA). Extending the \textbf{HemoDyn-AI} physics-guided residual surrogate architecture, we present \textbf{HemoDyn-AI Carotid}, an inverse hemodynamic framework pairing mass-conserving continuity priors, Young--Tsai steady and unsteady inertial pressure-drop mechanics, Doppler cardiac-cycle Fourier harmonics, and split-conformalized quantile regression (CQR) to recover calibrated NASCET stenosis percentages and functional perfusion biomarkers ($\Delta P$, virtual carotid fractional flow reserve $\text{cFFR}$, and throat wall shear stress $\tau_w$) directly from routine ultrasound inputs. Evaluated on an out-of-sample discordance benchmark ($n = 500$) and externally zero-shot validated on $n = 131$ real CTA-segmented 3D patient bifurcations paired with finite-volume CFD ground truth (Zenodo Jena cohort, augmented with $n = 80$ parametrically morphed severe $65\text{--}92\%$ bifurcations; $N = 211$), \textbf{CarotidInversePGML} achieves $R^2 = 0.9831$ ($\text{RMSE} = 4.40\%$, $\text{MAE} = 3.51\%$), cutting continuous NASCET error by $34.1\%$ over a velocity-only black-box baseline ($\text{RMSE} = 6.68\%$, $R^2 = 0.9611$). At the $\ge 50\%$ NASCET threshold on the augmented Jena cohort, PGML achieves $99.53\%$ accuracy, $100.00\%$ specificity, and $\kappa = 0.9905$ ($\text{ROC-AUC} = 0.9998$), compared with $87.39\%$ specificity ($\kappa = 0.8679$) for SRU 2003. Conformalized $90\%$ prediction intervals achieve $90.4\%$ holdout and $89.6\%$ external coverage while automatically flagging borderline cases straddling $50\%$ or $70\%$ for CTA/MRA corroboration, packaged alongside a B-mode lumen/grey-scale median (GSM) extractor and Software-as-a-Medical-Device (SaMD) clinical decision support prototype.
+\end{abstract}
+
+\begin{keyword}
+Carotid stenosis \sep Duplex ultrasound \sep Physics-guided machine learning \sep NASCET \sep Young--Tsai pressure drop \sep Conformalized quantile regression \sep Wall shear stress \sep Clinical decision support
+\end{keyword}
+
+\end{frontmatter}
+
+\section{Introduction}
+\label{sec:intro}
+
+Extracranial internal carotid artery (ICA) atherosclerosis accounts for approximately $15\%$ of the $800{,}000$ ischemic strokes occurring annually in the United States \cite{robinson2024jomi}. Landmark randomized trials---most notably the North American Symptomatic Carotid Endarterectomy Trial (NASCET) \cite{nascet1991beneficial}---established luminal diameter narrowing relative to the normal distal cervical ICA as the quantitative threshold governing carotid endarterectomy (CEA) and stenting (CAS), demonstrating a $17\%$ absolute two-year ipsilateral stroke risk reduction for symptomatic severe stenosis ($70\text{--}99\%$) and moderate benefit for $50\text{--}69\%$ disease. Contemporary Society for Vascular Surgery (SVS 2022) \cite{aburahma2022svs} and European Society for Vascular Surgery (ESVS 2023) \cite{naylor2023esvs} guidelines designate duplex ultrasonography (DUS) as the primary frontline diagnostic modality, requiring corroboration by computed tomography angiography (CTA), magnetic resonance angiography (MRA), or independent repeat scanning prior to revascularization.
+
+Despite its ubiquity, standard DUS relies on empirical single-point velocity cutoffs established by the 2003 Society of Radiologists in Ultrasound (SRU) consensus conference \cite{grant2003carotid}: $\text{PSV} \ge 125\text{ cm/s}$ (or ICA/CCA ratio $\ge 2.0$) for $50\text{--}69\%$ stenosis and $\text{PSV} > 230\text{ cm/s}$ (ratio $> 4.0$) for $\ge 70\%$ stenosis. Multicenter auditing by the Intersocietal Accreditation Commission (IAC) demonstrated that the $\text{PSV} \ge 125\text{ cm/s}$ cutoff achieves $97.8\%$ sensitivity but only $64.2\%$ specificity and $74.5\%$ accuracy against angiography \cite{iac2021optimization}. Four physical mechanisms drive DUS--CTA discordance near clinical decision boundaries \cite{zierler2018strandness}: (i) \emph{contralateral ICA occlusion or severe stenosis}, which elevates compensatory collateral flow and artificially spikes ipsilateral PSV; (ii) \emph{Doppler beam-to-vessel angle errors} ($\propto 1/\cos\theta$); (iii) \emph{calcified plaque acoustic shadowing}; and (iv) \emph{anatomic-hemodynamic mismatch} across non-circular, tandem, or remodeled distal segments. Moreover, recent randomized evidence from CREST-2 \cite{brott2025crest2} and ECST-2 \cite{donnan2025ecst2} confirms that modern intensive medical management has reduced baseline stroke incidence in asymptomatic stenosis, placing unprecedented urgency on accurate threshold classification and functional hemodynamic risk stratification beyond static diameter reduction alone.
+
+In our foundational \textbf{HemoDyn-AI} study \cite{roman2026hemodyn}, we demonstrated that purely data-driven machine learning (ML) surrogates fail in high-gradient stenosis throats because unconstrained regressors cannot extrapolate peak jet velocities beyond training support, whereas learning the discrepancy residual $\Delta u = u_{\text{CFD}} - u_{\text{physics}}$ relative to an analytical mass-conserving Poiseuille prior cuts throat RMSE by $71.4\%$. However, clinical translation requires solving the \emph{inverse} problem from sparse bedside ultrasound measurements on asymmetric patient-specific carotid bifurcations under pulsatile flow, while quantifying predictive uncertainty near the $50\%$ and $70\%$ surgical cutoffs \cite{suk2026gnn,fda2014heartflow}.
+
+Here we introduce \textbf{HemoDyn-AI Carotid} (Extension Paper 2), making four primary contributions:
+\begin{enumerate}
+    \item \textbf{Inverse Physics-Guided Residual Formulation}: An analytical continuity NASCET prior coupled with Young--Tsai steady, turbulent, and unsteady inertial ($\text{d}Q/\text{d}t$) pressure-drop physics, Doppler cardiac-cycle Fourier harmonics, Womersley scaling, and a post-stenotic recirculation regime index.
+    \item \textbf{Split-Conformalized Quantile Uncertainty Quantification (CQR)}: Distribution-free calibrated $90\%$ prediction intervals \cite{romano2019conformalized} that automatically flag patients whose uncertainty intervals straddle the $50\%$ or $70\%$ NASCET boundaries for CTA/MRA corroboration.
+    \item \textbf{Real Patient CTA+CFD External Validation}: Zero-shot evaluation across $131$ patient-specific CTA-segmented carotid bifurcations paired with 3D CFD ground truth from the Jena database \cite{eulzer2024zenodo}, augmented with $80$ parametrically morphed severe ($65\text{--}92\%$) bifurcations ($N = 211$).
+    \item \textbf{End-to-End B-Mode + SaMD Clinical Prototype}: Automated B-mode lumen diameter extraction, plaque Grey-Scale Median (GSM) vulnerability scoring, and a HeartFlow-inspired \cite{fda2014heartflow} Software-as-a-Medical-Device (SaMD) decision-support web prototype.
+\end{enumerate}
+
+\section{Materials and Methods}
+\label{sec:methods}
+
+\subsection{Hemodynamic Physics Prior and Young--Tsai Mechanics}
+For an unobstructed distal ICA diameter $D_0$, stenotic throat diameter $D_s = D_0(1 - s)$ (where $s \in [0, 1)$ is NASCET fraction), and cross-sectional areas $A_0 = \pi(D_0/2)^2$ and $A_s = \pi(D_s/2)^2$, we model transstenotic pressure loss via the classical Young--Tsai formulation \cite{young1973steady,young1973unsteady,nichols2022mcdonalds}:
+\begin{equation}
+    \Delta P(t) = K_v \mu \frac{L_s}{A_s^2} Q(t) + K_t \frac{\rho}{2}\left(\frac{1}{A_s} - \frac{1}{A_0}\right)^2 |Q(t)|Q(t) + K_u \rho \frac{L_s}{A_s}\frac{\mathrm{d}Q(t)}{\mathrm{d}t},
+    \label{eq:young_tsai}
+\end{equation}
+with blood density $\rho = 1060\text{ kg/m}^3$, dynamic viscosity $\mu = 0.004\text{ Pa}\cdot\text{s}$, $K_v = 8\pi$, $K_t = 1.52$, and $K_u = 1.0$. From $\Delta P_{\text{mmHg}}$ relative to resting proximal mean arterial pressure $P_{\text{prox}} = 90\text{ mmHg}$, we define virtual carotid fractional flow reserve $\text{cFFR} = \max(0, 1 - \Delta P_{\text{mmHg}}/P_{\text{prox}})$ and Poiseuille throat wall shear stress $\tau_w = 32\mu Q / (\pi D_s^3)$ \cite{malek1999hemodynamic}.
+
+To anchor inverse NASCET prediction from routine duplex velocities ($\text{PSV}_{\text{ICA}}$, $\text{PSV}_{\text{CCA}}$), steady mass continuity across the carotid bifurcation yields an analytical NASCET prior $s_{\text{physics}} \in [0, 95]\%$:
+\begin{align}
+    r_{\text{eff}} &= \max\!\left(\frac{\text{PSV}_{\text{ICA}}}{\text{PSV}_{\text{CCA}}},\; k_{\text{split}}\right), \\
+    s_{\text{physics}} &= 100 \left(1 - \sqrt{\operatorname{clip}\!\left(\frac{k_{\text{split}}}{r_{\text{eff}}},\; 0.0025,\; 1.0\right)}\right),
+    \label{eq:nascet_prior}
+\end{align}
+where $k_{\text{split}} = 0.72$ reflects baseline physiological ICA/CCA flow partitioning.
+
+\subsection{Pulsatile Waveform Harmonics and Recirculation Regime}
+Addressing the steady-flow and non-negative wake limitations identified in HemoDyn-AI v1 \cite{roman2026hemodyn}, we synthesize a 64-point pulsatile cardiac-cycle Doppler envelope $v(t)$ ($T = 0.8\text{ s}$) incorporating systolic upstroke, dicrotic notch, and tardus-parvus peak blunting above $55\%$ stenosis (Fig.~\ref{fig:physics_wave}). From $v(t)$, we extract Gosling's pulsatility index $\text{PI} = (\text{PSV} - \text{EDV})/\bar{v}$, Pourcelot's resistive index $\text{RI} = (\text{PSV} - \text{EDV})/\text{PSV}$, normalized fundamental/second Fourier harmonics ($H_1/\text{DC}$, $H_2/\text{DC}$), the unsteady inertial drop $\Delta P_{\text{inertial}}$ via $\max(\mathrm{d}v/\mathrm{d}t)$, Womersley number $\alpha = (D_0/2)\sqrt{\omega \rho/\mu}$, and a dimensionless post-stenotic recirculation regime index:
+\begin{equation}
+    \mathcal{R}_{\text{sep}} = \ln\!\left(1 + \frac{\text{Re}_s}{250}\left[\frac{A_0}{A_s} - 1\right]\right).
+\end{equation}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{../figures/01_young_tsai_and_waveform_physics.png}
+    \caption{(A) Young--Tsai transstenotic pressure-drop decomposition illustrating the nonlinear turbulent/Bernoulli transition across the $50\%$ and $70\%$ NASCET thresholds. (B) Synthesized pulsatile ICA Doppler envelopes showing tardus-parvus systolic damping in severe stenosis.}
+    \label{fig:physics_wave}
+\end{figure}
+
+\subsection{Residual PGML and Split-Conformalized Quantile Regression}
+Given the 17-dimensional clinical and physics feature vector $\mathbf{x} \in \mathbb{R}^{17}$, \textbf{CarotidInversePGML} learns the residual $\Delta s = s_{\text{CTA-NASCET}} - s_{\text{physics}}(\mathbf{x})$ via histogram-based gradient boosting (\texttt{HistGradientBoostingRegressor}, \texttt{max\_iter}=200, \texttt{learning\_rate}=0.06) \cite{ke2017lightgbm,pedregosa2011scikit}. To provide finite-sample distribution-free uncertainty bounds near surgical thresholds, we implement Split-Conformalized Quantile Regression (CQR) \cite{romano2019conformalized} using an internal $20\%$ calibration split to fit lower ($\hat{q}_{0.05}$) and upper ($\hat{q}_{0.95}$) residual quantile estimators, computing conformity scores $E_i = \max(\hat{q}_{0.05}(\mathbf{x}_i) - \Delta s_i,\; \Delta s_i - \hat{q}_{0.95}(\mathbf{x}_i))$ and calibrated margin $Q_{0.90}(E)$. Any patient whose $90\%$ interval $[\hat{s}_{\text{low}}, \hat{s}_{\text{high}}]$ straddles $50\%$ or $70\%$ is flagged for mandatory CTA/MRA corroboration \cite{naylor2023esvs}.
+
+\subsection{Datasets and Validation Cohorts}
+\begin{enumerate}
+    \item \textbf{Clinical Discordance Simulation Cohort ($n = 1{,}200$ train / $n = 500$ holdout)}: Enriched across the borderline $45\text{--}75\%$ zone ($50\%$ of samples) and corrupted by documented DUS confounders: contralateral severe disease ($15\text{--}18\%$ prevalence, $+18\text{--}35\%$ compensatory flow), Doppler angle errors ($\pm 4.5^\circ$ plus calcification bias), and lumen measurement noise.
+    \item \textbf{Jena Patient-Specific CTA+CFD Cohort ($N = 131$ real + $80$ morphed severe = $211$)}: Extracted from Eulzer et al.\ \cite{eulzer2023pipeline,richter2024longitudinal,eulzer2024zenodo} (\texttt{carotid\_bifurcation\_database.zip} and \texttt{carotid\_flow\_database.zip}). Automated PyVista centerline parsing of \texttt{MaximumInscribedSphereRadius} along the primary CCA$\rightarrow$ICA path yielded NASCET severities spanning $0.0\%\text{--}73.05\%$ ($111$ cases $<50\%$, $19$ cases $50\text{--}69\%$, $1$ case $\ge 70\%$) paired with finite-volume CFD velocity, $\Delta P$, and surface WSS (Fig.~\ref{fig:jena_cfd}). To overcome the $\ge 70\%$ clinical sample-size bottleneck without sacrificing patient-specific bifurcation geometry, $80$ additional cases were generated by parametrically constricting real Jena throat diameters into $65\text{--}92\%$ NASCET while preserving native CCA/ICA calibers.
+\end{enumerate}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{../figures/02_jena_real_cfd_progression.png}
+    \caption{Observed 3D CFD progression across $N = 131$ real patient-specific CTA-segmented carotid bifurcations from the Jena database: (A) peak velocity and (B) translesional $\Delta P$ versus NASCET \% stenosis.}
+    \label{fig:jena_cfd}
+\end{figure}
+
+\subsection{B-Mode Lumen Extraction, Plaque GSM, and SaMD Prototype}
+To automate vessel caliber measurement from B-mode ultrasound frames (compatible with open benchmarks such as Momot \cite{momot2022cca}), \texttt{BModeLumenSegmenter} extracts 6 multi-scale intensity, gradient, and local-variance pixel features with morphological largest-component cleaning to measure distal lumen diameter (mm) and compute normalized perivascular Grey-Scale Median ($\text{GSM} \in [0, 100]$), where $\text{GSM} < 25$ identifies echolucent lipid-rich vulnerable plaques. A composite $0\text{--}100$ stroke vulnerability index integrates NASCET $\%$, virtual cFFR, throat WSS (benchmarked against the $2.25\text{ Pa}$ vector flow imaging cutoff), and plaque GSM inside a local HeartFlow-inspired \cite{fda2014heartflow} SaMD clinical decision-support web server.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Synthetic Discordance Holdout Benchmark}
+Table~\ref{tab:holdout} summarizes performance on the unseen $n = 500$ clinical discordance cohort. Under realistic contralateral compensation and angle error, standard SRU 2003 criteria severely overcall moderate and severe disease, yielding $39.62\%$ specificity ($\kappa = 0.4723$) at $\text{PSV} \ge 125\text{ cm/s}$ and $53.21\%$ specificity ($\kappa = 0.4404$) at $\text{PSV} > 230\text{ cm/s}$. Raising the $50\%$ cutoff per IAC 2021 ($\text{PSV} \ge 180\text{ cm/s}$) improves specificity to $85.53\%$ ($\kappa = 0.8805$). \textbf{HemoDyn-AI Carotid PGML} achieves continuous NASCET $\text{RMSE} = 3.83\%$, $\text{MAE} = 2.84\%$, and $R^2 = 0.9685$ (vs.\ $\text{RMSE} = 3.92\%$, $R^2 = 0.9669$ for Velocity-Only ML), with $94.97\%$ specificity at $\ge 50\%$ ($\text{ROC-AUC} = 0.9962$) and \textbf{$99.08\%$ specificity} ($\text{ROC-AUC} = 0.9985$) at $\ge 70\%$. Split-conformalized $90\%$ intervals achieve $90.4\%$ empirical coverage (mean width $11.44\%$).
+
+\begin{table}[t]
+\centering
+\caption{Holdout diagnostic benchmark ($n = 500$) under DUS confounders.}
+\label{tab:holdout}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Method & Cutoff & Acc. & Sens. & Spec. & $\kappa$ & AUC \\
+\midrule
+SRU 2003 ($\text{PSV}\ge 125$) & $\ge 50\%$ & 0.808 & 1.000 & 0.396 & 0.472 & 0.993 \\
+IAC 2021 ($\text{PSV}\ge 180$) & $\ge 50\%$ & 0.950 & 0.994 & 0.855 & 0.881 & 0.993 \\
+IAC 2021 ($\text{PSV}\ge 125$ \& $\text{R}\ge 2$) & $\ge 50\%$ & 0.910 & 0.997 & 0.723 & 0.776 & 0.993 \\
+Velocity-Only ML & $\ge 50\%$ & 0.974 & 0.985 & 0.950 & 0.940 & 0.997 \\
+\textbf{Carotid PGML (Ours)} & $\ge 50\%$ & \textbf{0.964} & \textbf{0.971} & \textbf{0.950} & \textbf{0.917} & \textbf{0.996} \\
+\midrule
+SRU 2003 ($\text{PSV}> 230$) & $\ge 70\%$ & 0.694 & 1.000 & 0.532 & 0.440 & 0.996 \\
+Velocity-Only ML & $\ge 70\%$ & 0.978 & 0.971 & 0.982 & 0.952 & 0.998 \\
+\textbf{Carotid PGML (Ours)} & $\ge 70\%$ & \textbf{0.976} & \textbf{0.948} & \textbf{0.991} & \textbf{0.947} & \textbf{0.999} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{External Zero-Shot Validation on Jena Patient Bifurcations}
+Evaluated zero-shot (no Jena geometries seen during training) on the $N = 131$ real CTA+CFD bifurcations, PGML achieves $\text{RMSE} = 4.74\%$, $\text{MAE} = 3.68\%$, and $R^2 = 0.9512$ ($85.5\%$ CQR coverage; $10/131$ borderline cases flagged). Comparing 1D analytical Young--Tsai $\Delta P$ at fixed resting flow against Jena's true 3D finite-volume CFD $\Delta P$ across these $131$ real patient bifurcations yielded $\text{Log-Pearson } r = 0.4863$ ($\text{Spearman } \rho = 0.4733$), confirming that patient-specific bifurcation angle, tortuosity, and eccentric plaque geometry produce substantial 3D hemodynamic variance beyond 1D centerline equations alone. On the augmented $N = 211$ Jena cohort ($131$ real + $80$ morphed severe cases), anchoring to the continuity prior proves decisive for anatomical generalization (Table~\ref{tab:jena}, Fig.~\ref{fig:thresh_comp}): PGML reduces continuous NASCET RMSE by \textbf{$34.1\%$} relative to Velocity-Only ML ($4.40\%$ vs.\ $6.68\%$; $R^2 = 0.9831$ vs.\ $0.9611$), achieves $99.53\%$ accuracy and $100.00\%$ specificity ($\kappa = 0.9905$) at $\ge 50\%$, and maintains $95.26\%$ accuracy ($98.60\%$ specificity) at $\ge 70\%$. Conformalized $90\%$ intervals attain $89.6\%$ empirical coverage and flag $33/211$ borderline patients straddling clinical cutoffs (Fig.~\ref{fig:cqr_bmode}).
+
+\subsection{TRIPOD+AI Subgroup Robustness, Calibration, and Clinical Utility}
+To satisfy TRIPOD+AI reporting standards \cite{collins2024tripod}, Table~\ref{tab:tripod_subgroups} decomposes holdout performance across high-risk clinical confounders. Under contralateral severe disease ($n = 84$), SRU 2003 accuracy degrades to $75.00\%$, whereas PGML preserves $95.24\%$ accuracy ($\text{RMSE} = 4.93\%$, $R^2 = 0.9496$). Under steep Doppler insonation angles ($>62^\circ$, $n = 61$), SRU 2003 drops to $73.77\%$ compared with $98.36\%$ for PGML ($\text{RMSE} = 4.10\%$, $R^2 = 0.9730$). Across heavy calcification ($\ge 0.65$, $n = 178$), PGML improves $\ge 50\%$ classification accuracy from $80.90\%$ to $96.63\%$. Probability calibration improved by $87.3\%$ in Brier score ($0.0243$ for PGML vs.\ $0.1920$ for SRU 2003), and Decision Curve Analysis \cite{vickers2006decision} at threshold probability $p_t = 0.35$ demonstrated higher clinical net benefit for PGML ($0.6660$) over both SRU 2003 ($0.5786$) and a treat-all CTA corroboration strategy ($0.5108$).
+
+\begin{table}[t]
+\centering
+\caption{TRIPOD+AI subgroup robustness audit across DUS confounders ($n = 500$ holdout).}
+\label{tab:tripod_subgroups}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Clinical Subgroup & $n$ & PGML RMSE & PGML $R^2$ & SRU $\ge 50\%$ Acc. & PGML $\ge 50\%$ Acc. \\
+\midrule
+All Holdout & 500 & 3.83\% & 0.9685 & 0.8080 & \textbf{0.9640} \\
+Contralateral Severe & 84 & 4.93\% & 0.9496 & 0.7500 & \textbf{0.9524} \\
+Heavy Calcification ($\ge 0.65$) & 178 & 3.94\% & 0.9721 & 0.8090 & \textbf{0.9663} \\
+Steep Angle ($>62^\circ$) & 61 & 4.10\% & 0.9730 & 0.7377 & \textbf{0.9836} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Zero-shot external validation on augmented Jena CTA+CFD cohort ($N = 211$).}
+\label{tab:jena}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Method & Cutoff & Acc. & Sens. & Spec. & $\kappa$ & AUC \\
+\midrule
+SRU 2003 ($\text{PSV}\ge 125$) & $\ge 50\%$ & 0.934 & 1.000 & 0.874 & 0.868 & 1.000 \\
+IAC 2021 ($\text{PSV}\ge 180$) & $\ge 50\%$ & 0.986 & 1.000 & 0.973 & 0.972 & 1.000 \\
+Velocity-Only ML & $\ge 50\%$ & 0.986 & 0.980 & 0.991 & 0.972 & 1.000 \\
+\textbf{Carotid PGML (Ours)} & $\ge 50\%$ & \textbf{0.995} & \textbf{0.990} & \textbf{1.000} & \textbf{0.991} & \textbf{1.000} \\
+\midrule
+SRU 2003 ($\text{PSV}> 230$) & $\ge 70\%$ & 0.872 & 1.000 & 0.811 & 0.735 & 0.997 \\
+Velocity-Only ML & $\ge 70\%$ & 0.972 & 0.927 & 0.993 & 0.934 & 0.995 \\
+\textbf{Carotid PGML (Ours)} & $\ge 70\%$ & \textbf{0.953} & \textbf{0.882} & \textbf{0.986} & \textbf{0.889} & \textbf{0.994} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{../figures/03_sru_iac_pgml_threshold_comparison.png}
+    \caption{Classification accuracy, specificity, and Cohen's $\kappa$ at the $\ge 50\%$ NASCET threshold across SRU 2003, IAC 2021, Velocity-Only ML, and HemoDyn-AI Carotid PGML on the $N = 211$ Jena cohort.}
+    \label{fig:thresh_comp}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{../figures/04_cqr_uncertainty_and_bmode_gsm.png}
+    \caption{(A) Zero-shot PGML predictions with $90\%$ CQR intervals on the $N = 211$ Jena cohort ($R^2 = 0.983$, $89.6\%$ coverage); red squares denote $33$ cases automatically flagged for straddling $50\%$ or $70\%$. (B) Automated B-mode lumen segmentation ($D = 3.60\text{ mm}$) and plaque GSM extraction.}
+    \label{fig:cqr_bmode}
+\end{figure}
+
+\section{Discussion}
+\label{sec:discussion}
+
+Across both synthetic DUS discordance testing and external validation on real CTA-derived Jena carotid bifurcations, embedding mass continuity and Young--Tsai fluid mechanics inside a residual learning formulation substantially improves cross-anatomy NASCET estimation compared with unconstrained ML ($34.1\%$ RMSE reduction on Jena) and dramatically resolves the low specificity of SRU 2003 velocity thresholds ($100.0\%$ vs.\ $87.39\%$ on Jena; $94.97\%$ vs.\ $39.62\%$ under heavy confounders). Moreover, the observed gap between 1D Young--Tsai pressure drops and true 3D Jena CFD $\Delta P$ ($\text{Log-Pearson } r = 0.4863$) highlights why future extensions should learn a 3D bifurcation $\Delta P$/WSS residual directly on patient-specific meshes. Just as importantly for clinical adoption in the post-CREST-2/ECST-2 era \cite{brott2025crest2,donnan2025ecst2}, pairing deterministic hemodynamic outputs ($\Delta P$, virtual cFFR, WSS) with calibrated $90\%$ CQR uncertainty bounds, strong TRIPOD+AI calibration (Brier $0.0243$), and positive Decision Curve net benefit ($0.6660$) directly mirrors the safety and explainability principles of FDA-cleared physiologic simulation software \cite{fda2014heartflow}: instead of issuing overconfident point estimates near $50\%$ or $70\%$, the system transparently escalates ambiguous patients to CTA or MRA corroboration in accordance with ESVS 2023 guidelines \cite{naylor2023esvs}.
+
+Several limitations define immediate translational next steps. First, while the Jena cohort provides true 3D patient-specific CTA geometries and CFD fields, paired patient Doppler ultrasound spectra were simulated via physically calibrated velocity-area and cosine-angle models rather than acquired clinically; retrospective paired DUS--CTA clinical validation under IRB approval at Temple Health is planned as the next phase. Second, severe-grade ($65\text{--}92\%$) external evaluation relied partly on parametrically constricted Jena geometries ($n = 80$) to supplement the single native $\ge 70\%$ Jena lesion. Third, clinical deployment of the B-mode lumen and GSM module requires large-scale training across multi-vendor cart-based and handheld point-of-care ultrasound (POCUS) datasets \cite{momot2022cca}.
+
+\section{Conclusions}
+\label{sec:conclusions}
+
+We presented \textbf{HemoDyn-AI Carotid}, extending physics-guided residual machine learning to non-invasive carotid stenosis grading and functional hemodynamic profiling from duplex ultrasound. Anchored to mass-continuity priors, Young--Tsai steady/inertial mechanics, Doppler Fourier harmonics, and conformalized quantile regression, the framework achieves $R^2 = 0.9831$ ($\text{RMSE} = 4.40\%$) zero-shot across $N = 211$ patient-derived carotid bifurcations, eliminates SRU 2003 false-positive over-referral, and delivers calibrated threshold-crossing alerts inside an open-source SaMD research prototype.
+
+\section*{Credit authorship}
+\textbf{Jace E. Roman}: Conceptualization (HemoDyn-AI framework), Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review \& editing, Visualization. \textbf{Christopher Baldasano}: Conceptualization (clinical carotid application), Clinical methodology, Supervision, Writing -- review \& editing, Project administration.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+All Extension Paper 2 source code, Jena morphometry/CFD extraction scripts, B-mode lumen/GSM extractor, SaMD web prototype, and automated verification tests are housed in \texttt{extension\_paper\_2/} within \url{https://github.com/z5rcnws7bz-eng/HemoDyn-Ai-v2}. Patient geometries and CFD fields are publicly available via Zenodo (DOI: \href{https://doi.org/10.5281/zenodo.10695923}{10.5281/zenodo.10695923}).
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,127 @@
+./poster_figures_clean/export_poster_figures.py:43:    "05_ml_50pct_regional_rmse*.png",
+./poster_figures_clean/export_poster_figures.py:74:# 05: REBUILD regional prediction-error graph using recorded manuscript metrics.
+./poster_figures_clean/export_poster_figures.py:85:ax.set(ylabel="Axial velocity RMSE (mm/s)",
+./poster_figures_clean/export_poster_figures.py:86:       title="Regional prediction error: held-out 50% stenosis")
+./poster_figures_clean/export_poster_figures.py:91:save(fig, "05_ml_50pct_regional_rmse")
+./poster_figures_clean/export_poster_figures.py:96:reverse_rmse = [59.745, 47.684, 47.901]
+./poster_figures_clean/export_poster_figures.py:98:bars = ax.barh(models, reverse_rmse, color=["#3977AC", "#E07E2B", "#29924B"])
+./poster_figures_clean/export_poster_figures.py:100:ax.set(xlabel="RMSE at CFD reverse-flow nodes (mm/s)", xlim=(0, 72),
+./poster_figures_clean/export_poster_figures.py:102:for bar, value in zip(bars, reverse_rmse):
+./poster_figures_clean/export_poster_figures.py:110:# 07: VECTOR SUMMARY ONLY. Recreates the aggregate RMSE chart; not the CFD/ML maps.
+./poster_figures_clean/export_poster_figures.py:111:rmse = [23.296, 29.205, 17.307]
+./poster_figures_clean/export_poster_figures.py:113:bars = ax.barh(models, rmse, color=["#94A3B8", "#B5BEC9", "#157D72"])
+./poster_figures_clean/export_poster_figures.py:115:ax.set(xlabel="Axial velocity RMSE (mm/s)", xlim=(0, 36),
+./poster_figures_clean/export_poster_figures.py:116:       title="Leave-one-geometry-out prediction: 50% stenosis")
+./poster_figures_clean/export_poster_figures.py:117:for bar, value in zip(bars, rmse):
+./poster_figures_clean/export_poster_figures.py:123:save(fig, "07_ml_holdout_rmse_summary")
+./tests/test_hemodyn_v2.py:7:  2. Analytical Poiseuille physics and mass continuity formulas.
+./tests/test_hemodyn_v2.py:10:  5. Cross-geometry holdout benchmarks (71.4% throat error reduction).
+./tests/test_hemodyn_v2.py:23:from hemodyn.physics import calculate_poiseuille_velocity, compute_reynolds_number
+./tests/test_hemodyn_v2.py:24:from hemodyn.data import load_hemodyn_dataset, get_spatial_holdout_split, get_geometry_holdout_split
+./tests/test_hemodyn_v2.py:38:    assert hasattr(hemodyn, "calculate_poiseuille_velocity")
+./tests/test_hemodyn_v2.py:41:def test_physics_analytical_poiseuille():
+./tests/test_hemodyn_v2.py:42:    """Verify Poiseuille parabolic profile and continuity enforcement."""
+./tests/test_hemodyn_v2.py:49:    v = calculate_poiseuille_velocity(z, d_wall_center, diam, flow_rate=1244.0714285714287)
+./tests/test_hemodyn_v2.py:78:    """Verify surrogate models load and predict within physical ranges."""
+./tests/test_hemodyn_v2.py:79:    model_path = REPO_ROOT / "results" / "models" / "physics_guided_residual_model.joblib"
+./tests/test_hemodyn_v2.py:83:    # 7 features: [x, y, z, stenosis_fraction, nominal_radius, relative_radial_pos, u_phys]
+./tests/test_hemodyn_v2.py:87:    pred = surrogate.predict(X_sample, u_phys_sample)
+./tests/test_hemodyn_v2.py:93:def test_geometry_holdout_throat_benchmark():
+./tests/test_hemodyn_v2.py:98:    geom_rmse = None
+./tests/test_hemodyn_v2.py:99:    pgml_rmse = None
+./tests/test_hemodyn_v2.py:106:                    geom_rmse = float(row["RMSE_mm_s"])
+./tests/test_hemodyn_v2.py:108:                    pgml_rmse = float(row["RMSE_mm_s"])
+./tests/test_hemodyn_v2.py:110:    assert geom_rmse is not None, "Geometry-only ML throat RMSE missing"
+./tests/test_hemodyn_v2.py:111:    assert pgml_rmse is not None, "Physics-guided ML throat RMSE missing"
+./tests/test_hemodyn_v2.py:113:    assert np.isclose(geom_rmse, 131.52, atol=0.5)
+./tests/test_hemodyn_v2.py:114:    assert np.isclose(pgml_rmse, 37.55, atol=0.5)
+./tests/test_hemodyn_v2.py:116:    reduction = (1.0 - pgml_rmse / geom_rmse) * 100.0
+./create_ml_architecture.py:69:            radius=.073 if i < 3 else .06,
+./create_ml_architecture.py:76:    "Physics-guided gradient boosting for axial-velocity prediction",
+./create_ml_architecture.py:79:    "Implemented surrogate architecture | Whole-geometry holdout evaluation",
+./create_ml_architecture.py:82:# CFD data and input features
+./create_ml_architecture.py:92:txt(.84, 4.74, "Pointwise features", 10, MUTED, "bold")
+./create_ml_architecture.py:94:features = [
+./create_ml_architecture.py:97:    "Local radius: R(z)",
+./create_ml_architecture.py:98:    "Normalized radius: r/R(z)",
+./create_ml_architecture.py:101:for i, feature in enumerate(features):
+./create_ml_architecture.py:102:    txt(.84, 4.31 - i*.44, feature, 10.6)
+./create_ml_architecture.py:120:# Histogram gradient-boosted residual learner
+./create_ml_architecture.py:122:section(4.89, 4.00, "02B", "Boosted-tree residual learner")
+./create_ml_architecture.py:125:    "HistGradientBoostingRegressor | 160 iterations",
+./create_ml_architecture.py:128:    "Learns residual: CFD velocity - analytical prior",
+./create_ml_architecture.py:141:# Combined final velocity prediction
+./create_ml_architecture.py:145:txt(10.04, 6.36, "Final axial-velocity prediction", 11, MUTED)
+./create_ml_architecture.py:153:    "Prediction is axial velocity, not pressure or WSS",
+./create_ml_architecture.py:163:txt(10.04, 3.04, "Physics baseline RMSE", 10.8, MUTED)
+./create_ml_architecture.py:166:txt(10.04, 2.58, "Physics-guided RMSE", 10.8, MUTED)
+./create_ml_architecture.py:172:    "25.7% lower RMSE; reverse flow missed (0/218)",
+./src/hemodyn/plotting.py:39:    Renders bar comparison of Physics baseline, Geometry ML, and PGML across holdout geometries.
+./src/hemodyn/plotting.py:50:    ax.bar(x - width, df["physics_rmse"], width, label="Analytical Physics Prior", color="#4a7c59", alpha=0.85)
+./src/hemodyn/plotting.py:51:    ax.bar(x, df["geom_ml_rmse"], width, label="Geometry-Only ML (Black-box)", color="#d95f02", alpha=0.85)
+./src/hemodyn/plotting.py:52:    ax.bar(x + width, df["pgml_rmse"], width, label="Physics-Guided ML (Ours)", color="#1b7837", alpha=0.95)
+./src/hemodyn/plotting.py:54:    ax.set_ylabel("Holdout RMSE (mm/s)")
+./src/hemodyn/__init__.py:18:    calculate_poiseuille_velocity,
+./src/hemodyn/__init__.py:24:    get_spatial_holdout_split,
+./src/hemodyn/__init__.py:25:    get_geometry_holdout_split,
+./src/hemodyn/__init__.py:34:    "calculate_poiseuille_velocity",
+./src/hemodyn/__init__.py:38:    "get_spatial_holdout_split",
+./src/hemodyn/__init__.py:39:    "get_geometry_holdout_split",
+./src/hemodyn/physics.py:6:  1. Laminar Poiseuille parabolic profile with continuity-enforced flow rate Q.
+./src/hemodyn/physics.py:20:def calculate_poiseuille_velocity(
+./src/hemodyn/physics.py:27:    Computes local analytical Poiseuille parabolic velocity based on local
+./src/hemodyn/physics.py:28:    vessel radius and distance from the vessel wall, strictly enforcing
+./src/hemodyn/physics.py:57:    radius = local_diam / 2.0
+./src/hemodyn/physics.py:59:    radius = np.maximum(radius, 1e-6)
+./src/hemodyn/physics.py:61:    # Radial distance from the vessel centerline: r = R - d_wall
+./src/hemodyn/physics.py:62:    r = np.maximum(0.0, radius - d_wall)
+./src/hemodyn/physics.py:63:    r_norm = np.clip(r / radius, 0.0, 1.0)
+./src/hemodyn/physics.py:66:    area = np.pi * (radius ** 2)
+./src/hemodyn/physics.py:70:    # Parabolic Poiseuille distribution
+./src/hemodyn/physics.py:71:    v_poiseuille = v_peak * (1.0 - (r_norm ** 2))
+./src/hemodyn/physics.py:73:    return np.maximum(0.0, v_poiseuille)
+./src/hemodyn/physics.py:109:    radius: float,
+./src/hemodyn/physics.py:119:    return float(radius * np.sqrt(omega * rho / mu_local))
+./src/hemodyn/surrogate.py:6:  1. PhysicsGuidedSurrogate: Learns the physical residual discrepancy
+./src/hemodyn/surrogate.py:7:     Delta u = u_CFD - u_physics relative to analytical Poiseuille flow.
+./src/hemodyn/surrogate.py:9:     directly from spatial and geometrical features.
+./src/hemodyn/surrogate.py:16:from sklearn.ensemble import HistGradientBoostingRegressor
+./src/hemodyn/surrogate.py:24:    """Computes RMSE, MAE, and R^2 metrics."""
+./src/hemodyn/surrogate.py:25:    rmse = float(np.sqrt(mean_squared_error(y_true, y_pred)))
+./src/hemodyn/surrogate.py:28:    return {"rmse": rmse, "mae": mae, "r2": r2}
+./src/hemodyn/surrogate.py:33:    Physics-Guided Residual Machine Learning Surrogate.
+./src/hemodyn/surrogate.py:36:    residual discrepancy Delta u:
+./src/hemodyn/surrogate.py:52:        self.estimator = HistGradientBoostingRegressor(
+./src/hemodyn/surrogate.py:68:        Fits the residual model on Delta u = y - u_phys.
+./src/hemodyn/surrogate.py:70:        residual = y - u_phys
+./src/hemodyn/surrogate.py:71:        self.estimator.fit(X, residual)
+./src/hemodyn/surrogate.py:75:    def predict(
+./src/hemodyn/surrogate.py:81:        Predicts total velocity by adding learned residual to analytical baseline.
+./src/hemodyn/surrogate.py:85:        residual_pred = self.estimator.predict(X)
+./src/hemodyn/surrogate.py:86:        total_velocity = u_phys + residual_pred
+./src/hemodyn/surrogate.py:95:        """Evaluates surrogate predictions against CFD ground truth."""
+./src/hemodyn/surrogate.py:96:        y_pred = self.predict(X, u_phys)
+./src/hemodyn/surrogate.py:126:        self.estimator = HistGradientBoostingRegressor(
+./src/hemodyn/surrogate.py:141:    def predict(self, X: np.ndarray) -> np.ndarray:
+./src/hemodyn/surrogate.py:142:        """Predicts velocity directly."""
+./src/hemodyn/surrogate.py:145:        return np.maximum(0.0, self.estimator.predict(X))
+./src/hemodyn/surrogate.py:148:        """Evaluates surrogate predictions against CFD ground truth."""
+./src/hemodyn/surrogate.py:149:        y_pred = self.predict(X)
+./src/hemodyn/data.py:6:benchmark dataset, as well as spatial and leave-one-geometry-out holdout
+./src/hemodyn/data.py:15:DEFAULT_FEATURE_NAMES = [
+./src/hemodyn/data.py:20:    "nominal_local_radius_mm",
+./src/hemodyn/data.py:21:    "relative_radial_position",
+./src/hemodyn/data.py:35:      - 'X': (132740, 7) feature matrix
+./src/hemodyn/data.py:37:      - 'u_phys': (132740,) analytical Poiseuille axial velocity (mm/s)
+./src/hemodyn/data.py:38:      - 'residual': (132740,) physical discrepancy residual = y - u_phys
+./src/hemodyn/data.py:40:      - 'feature_names': feature column names
+./src/hemodyn/data.py:64:    feature_names = (
+./src/hemodyn/data.py:65:        list(data["feature_names"]) if "feature_names" in data else
+./src/hemodyn/data.py:66:        list(data.get("features", DEFAULT_FEATURE_NAMES))
+./src/hemodyn/data.py:74:        "residual": y - u_phys,
+./src/hemodyn/data.py:76:        "feature_names": feature_names,
+./src/hemodyn/data.py:81:def get_spatial_holdout_split(
+./src/hemodyn/data.py:83:    holdout_z_min: float = 55.0,
+./src/hemodyn/data.py:84:    holdout_z_max: float = 75.0,
+./src/hemodyn/data.py:95:    test_mask = (z >= holdout_z_min) & (z <= holdout_z_max)
+./src/hemodyn/data.py:108:def get_geometry_holdout_split(

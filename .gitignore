@@ -29,3 +29,9 @@ htmlcov/
 .ipynb_checkpoints/
 */.ipynb_checkpoints/*
 
+# Large external Zenodo datasets (Extension Paper 2)
+extension_paper_2/data/*.zip
+extension_paper_2/data/jena_bifurcation/
+extension_paper_2/data/jena_flow/
+extension_paper_2/data/bmode_cca/
+

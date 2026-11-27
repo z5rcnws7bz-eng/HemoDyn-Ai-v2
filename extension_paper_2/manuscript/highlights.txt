@@ -1,0 +1,6 @@
+Highlights (Computers in Biology and Medicine — max 85 characters per bullet including spaces):
+
+- Physics-guided inverse ML resolves duplex ultrasound-CTA NASCET discordance.
+- Continuity prior + residual PGML cuts Jena holdout RMSE 34.1% vs. black-box ML.
+- Split-conformalized 90% intervals flag borderline 50%/70% NASCET threshold cases.
+- Validated on 131 real CTA+CFD bifurcations, 80 morphed severe cases & B-mode SaMD.

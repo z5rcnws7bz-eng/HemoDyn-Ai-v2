@@ -1,0 +1,33 @@
+CSV datasets found: 4
+
+
+FILE: results/metrics/hemodyn_four_case_summary.csv
+COLUMNS: ['geometry', 'severity_pct', 'peak_velocity_mm_s', 'pressure_drop_pa', 'mean_wall_wss_pa', 'maximum_wss_pa', 'throat_mean_wss_pa', 'status']
+ROW 1: {'geometry': 'Healthy', 'severity_pct': '0', 'peak_velocity_mm_s': '204.038164', 'pressure_drop_pa': '86.215366', 'mean_wall_wss_pa': '0.639995', 'maximum_wss_pa': '0.678857', 'throat_mean_wss_pa': '0.640284', 'status': 'Reference CFD result'}
+ROW 2: {'geometry': '30% stenosis', 'severity_pct': '30', 'peak_velocity_mm_s': '374.622351', 'pressure_drop_pa': '109.945786', 'mean_wall_wss_pa': '0.689829', 'maximum_wss_pa': '2.246819', 'throat_mean_wss_pa': '1.587502', 'status': 'Completed CFD'}
+ROW 3: {'geometry': '50% stenosis', 'severity_pct': '50', 'peak_velocity_mm_s': '786.769026', 'pressure_drop_pa': '211.938852', 'mean_wall_wss_pa': '0.72192', 'maximum_wss_pa': '5.734804', 'throat_mean_wss_pa': '3.123849', 'status': 'Completed CFD'}
+ROW 4: {'geometry': '70% stenosis', 'severity_pct': '70', 'peak_velocity_mm_s': '2118.996417', 'pressure_drop_pa': '1176.12038', 'mean_wall_wss_pa': '1.083375', 'maximum_wss_pa': '27.678234', 'throat_mean_wss_pa': '9.561801', 'status': 'Preliminary; downstream non-steady at NS600'}
+
+FILE: results/metrics/ml_50pct_regional_metrics.csv
+COLUMNS: ['region', 'z_start_mm', 'z_end_mm', 'model', 'n_points', 'RMSE_mm_s', 'MAE_mm_s']
+ROW 1: {'region': 'Upstream', 'z_start_mm': '0', 'z_end_mm': '50', 'model': 'Physics baseline', 'n_points': '19656', 'RMSE_mm_s': '2.364637556308594', 'MAE_mm_s': '1.4485039710998535'}
+ROW 2: {'region': 'Upstream', 'z_start_mm': '0', 'z_end_mm': '50', 'model': 'Geometry-only ML', 'n_points': '19656', 'RMSE_mm_s': '0.8789969139397286', 'MAE_mm_s': '0.551417470869502'}
+ROW 3: {'region': 'Upstream', 'z_start_mm': '0', 'z_end_mm': '50', 'model': 'Physics-guided ML', 'n_points': '19656', 'RMSE_mm_s': '0.7418151001986756', 'MAE_mm_s': '0.5014563864284816'}
+ROW 4: {'region': 'Approach', 'z_start_mm': '50', 'z_end_mm': '55', 'model': 'Physics baseline', 'n_points': '1644', 'RMSE_mm_s': '29.723981491105693', 'MAE_mm_s': '20.021516799926758'}
+ROW 5: {'region': 'Approach', 'z_start_mm': '50', 'z_end_mm': '55', 'model': 'Geometry-only ML', 'n_points': '1644', 'RMSE_mm_s': '14.114775342083263', 'MAE_mm_s': '7.828287685352296'}
+
+FILE: results/metrics/ml_geometry_holdout_metrics.csv
+COLUMNS: ['held_out_geometry', 'model', 'RMSE_mm_s', 'MAE_mm_s', 'R2']
+ROW 1: {'held_out_geometry': 'Healthy', 'model': 'Physics baseline', 'RMSE_mm_s': '2.007242678519763', 'MAE_mm_s': '1.4218089580535889', 'R2': '0.9990535974502563'}
+ROW 2: {'held_out_geometry': 'Healthy', 'model': 'Geometry-only ML', 'RMSE_mm_s': '1.2541684259775405', 'MAE_mm_s': '0.8161205515677525', 'R2': '0.9996305269038401'}
+ROW 3: {'held_out_geometry': 'Healthy', 'model': 'Physics-guided ML', 'RMSE_mm_s': '1.1173688510686195', 'MAE_mm_s': '0.7333143459127883', 'R2': '0.9997067323126317'}
+ROW 4: {'held_out_geometry': '30%', 'model': 'Physics baseline', 'RMSE_mm_s': '8.326065352722887', 'MAE_mm_s': '3.5674357414245605', 'R2': '0.987262487411499'}
+ROW 5: {'held_out_geometry': '30%', 'model': 'Geometry-only ML', 'RMSE_mm_s': '20.983583190348025', 'MAE_mm_s': '6.387859131920224', 'R2': '0.9190968855233235'}
+
+FILE: results/metrics/ml_spatial_holdout_metrics.csv
+COLUMNS: ['case', 'model', 'n_points', 'MAE_mm_s', 'RMSE_mm_s', 'R2']
+ROW 1: {'case': 'All cases', 'model': 'Physics baseline', 'n_points': '18437', 'MAE_mm_s': '15.365272521972656', 'RMSE_mm_s': '33.251510700525884', 'R2': '0.9184896945953369'}
+ROW 2: {'case': 'All cases', 'model': 'Geometry-only ML', 'n_points': '18437', 'MAE_mm_s': '22.394814358519508', 'RMSE_mm_s': '55.195644845289614', 'R2': '0.7754052935692073'}
+ROW 3: {'case': 'All cases', 'model': 'Physics-guided ML', 'n_points': '18437', 'MAE_mm_s': '15.013768573171207', 'RMSE_mm_s': '36.7662241151551', 'R2': '0.9003475562398906'}
+ROW 4: {'case': 'Healthy', 'model': 'Physics baseline', 'n_points': '7346', 'MAE_mm_s': '1.423555850982666', 'RMSE_mm_s': '2.018433735642125', 'R2': '0.9990434646606445'}
+ROW 5: {'case': 'Healthy', 'model': 'Geometry-only ML', 'n_points': '7346', 'MAE_mm_s': '0.5319465246330239', 'RMSE_mm_s': '0.7616595670332751', 'R2': '0.9998637959488319'}
