@@ -3,7 +3,7 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tests](https://img.shields.io/badge/tests-6%2F6%20passing-brightgreen.svg)](tests/)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.hemodyn--v2-blue.svg)](https://github.com/z5rcnws7bz-eng/HemoDyn-Ai-v2)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24612716-blue.svg)](https://doi.org/10.5281/zenodo.24612716)
 
 **Production-grade scientific benchmark and Python package coupling Navier-Stokes finite element computational fluid dynamics (CFD) with physics-guided machine learning (PGML) surrogates for 3D arterial stenosis hemodynamics.**
 
@@ -28,7 +28,7 @@ Developed by **Jace E. Roman** at **Temple University** (Philadelphia, PA).
 
 ```mermaid
 flowchart LR
-    A["Canonical 3D Stenosis Geometries<br/>(0%, 30%, 50%, 70%)"] --> B["SimVascular svSolver CFD<br/>(132,740 Fluid Nodes)"]
+    A["Canonical 3D Stenosis Geometries<br/>(0%, 30%, 50%, 70%)"] --> B["SimVascular svMultiPhysics CFD<br/>(132,740 ML nodes: 0%, 30%, 50%)"]
     B --> C["CFD Ground Truth<br/>(Velocity, Pressure, 3D WSS)"]
     A --> D["Analytical Physics Prior<br/>(Poiseuille & Mass Continuity)"]
     C & D --> E["Physics Residual Formulation<br/>Δu = u_CFD - u_physics"]
@@ -41,10 +41,12 @@ flowchart LR
 
 | Configuration | Severity | Throat Diam ($D$) | Peak Velocity | Pressure Drop ($\Delta P$) | Maximum WSS |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Healthy Baseline** | $0\%$ | $4.00\text{ mm}$ | $200.7\text{ mm/s}$ | $10.6\text{ dyn/cm}^2$ | $4.18\text{ dyn/cm}^2$ |
-| **Mild Stenosis** | $30\%$ | $3.34\text{ mm}$ | $303.4\text{ mm/s}$ | $23.1\text{ dyn/cm}^2$ | $10.45\text{ dyn/cm}^2$ |
-| **Moderate Stenosis** | $50\%$ | $2.82\text{ mm}$ | $440.0\text{ mm/s}$ | $52.7\text{ dyn/cm}^2$ | $24.71\text{ dyn/cm}^2$ |
-| **Severe Stenosis** | $70\%$ | $2.19\text{ mm}$ | $880.8\text{ mm/s}$ | $189.4\text{ dyn/cm}^2$ | $74.52\text{ dyn/cm}^2$ |
+| **Healthy Baseline** | $0\%$ | $4.0\text{ mm}$ | $204.04\text{ mm/s}$ | $86.22\text{ Pa}$ | $0.68\text{ Pa}$ |
+| **Mild Stenosis** | $30\%$ | $2.8\text{ mm}$ | $374.62\text{ mm/s}$ | $109.95\text{ Pa}$ | $2.25\text{ Pa}$ |
+| **Moderate Stenosis** | $50\%$ | $2.0\text{ mm}$ | $786.77\text{ mm/s}$ | $211.94\text{ Pa}$ | $5.73\text{ Pa}$ |
+| **Severe Stenosis**\* | $70\%$ | $1.2\text{ mm}$ | $2119.00\text{ mm/s}$ | $1176.12\text{ Pa}$ | $27.68\text{ Pa}$ |
+
+\*Preliminary: downstream steady-state convergence was not demonstrated at NS 600. Values from [`results/metrics/hemodyn_four_case_summary.csv`](results/metrics/hemodyn_four_case_summary.csv). CFD: SimVascular svMultiPhysics, $\rho = 1060\text{ kg/m}^3$, $\mu = 0.0035\text{ Pa}\cdot\text{s}$, steady inflow $Q = 1244\text{ mm}^3/\text{s}$.
 
 ### 5-Zone Regional Error Decomposition (50% Stenosis Holdout)
 
@@ -54,7 +56,7 @@ flowchart LR
 | **Approach Zone** | $50 - 55\text{ mm}$ | 1,644 | $29.72\text{ mm/s}$ | $14.11\text{ mm/s}$ | **$13.13\text{ mm/s}$** | $+7.0\%$ |
 | **Stenosis Throat** | $55 - 65\text{ mm}$ | 1,511 | $47.48\text{ mm/s}$ | $131.52\text{ mm/s}$ | **$37.55\text{ mm/s}$** | **$+71.4\%$** |
 | **Post-Stenotic Wake**| $65 - 85\text{ mm}$ | 7,429 | $49.84\text{ mm/s}$ | $37.94\text{ mm/s}$ | **$37.54\text{ mm/s}$** | $+1.1\%$ |
-| **Distal Recovery** | $85 - 121\text{ mm}$ | 13,564 | $5.10\text{ mm/s}$ | $3.86\text{ mm/s}$ | **$3.84\text{ mm/s}$** | $+0.6\%$ |
+| **Distal Recovery** | $85 - 120\text{ mm}$ | 13,564 | $5.10\text{ mm/s}$ | $3.86\text{ mm/s}$ | **$3.84\text{ mm/s}$** | $+0.6\%$ |
 
 ---
 
@@ -137,15 +139,21 @@ jupyter notebook notebooks/
 
 If you use this benchmark, surrogate model, or dataset in your research, please cite:
 
+> Roman, J. E. (2026). *HemoDyn-AI: Physics-Guided Residual Machine Learning Surrogates for 3D Hemodynamics in Constricted Arterial Geometries* [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.24612716
+
 ```bibtex
-@article{roman2026hemodyn,
+@misc{roman2026hemodyn,
   author       = {Roman, Jace E.},
-  title        = {{HemoDyn-AI v2: Physics-Guided Machine Learning Surrogates for 3D Arterial Stenosis Hemodynamics}},
+  title        = {{HemoDyn-AI: Physics-Guided Residual Machine Learning Surrogates for 3D Hemodynamics in Constricted Arterial Geometries}},
   year         = {2026},
-  institution  = {Temple University},
-  url          = {https://github.com/z5rcnws7bz-eng/HemoDyn-Ai-v2}
+  publisher    = {Zenodo},
+  note         = {Preprint},
+  doi          = {10.5281/zenodo.24612716},
+  url          = {https://doi.org/10.5281/zenodo.24612716}
 }
 ```
+
+The manuscript PDF is [`manuscripts/Paper_1_HemoDyn_AI.pdf`](manuscripts/Paper_1_HemoDyn_AI.pdf).
 
 ---
 
@@ -153,6 +161,6 @@ If you use this benchmark, surrogate model, or dataset in your research, please 
 
 - **Jace E. Roman**
 - Temple University, Philadelphia, PA, USA
-- Contact: [jace.roman@temple.edu](mailto:jace.roman@temple.edu)
+- Contact: [jace@qevora.dev](mailto:jace@qevora.dev), [jace.roman@temple.edu](mailto:jace.roman@temple.edu)
 - GitHub: [@z5rcnws7bz-eng](https://github.com/z5rcnws7bz-eng)
 

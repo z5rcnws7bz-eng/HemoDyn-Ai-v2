@@ -2,5 +2,5 @@ Highlights (Computers in Biology and Medicine — max 85 characters per bullet i
 
 - Physics-guided residual ML surrogate models 3D arterial stenosis hemodynamics.
 - Analytical Poiseuille continuity prior cuts stenosis throat RMSE by 71.4%.
-- Surrogate achieves R2 = 0.9620 on unseen 50% stenosis holdout geometry.
+- Surrogate achieves R2 = 0.9621 on unseen 50% stenosis holdout geometry.
 - Open-source benchmark couples 132,740 SimVascular CFD nodes with Python API.

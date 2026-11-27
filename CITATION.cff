@@ -21,12 +21,15 @@ keywords:
   - wall-shear-stress
   - surrogate-modeling
 preferred-citation:
-  type: article
+  type: generic
   authors:
     - family-names: "Roman"
       given-names: "Jace E."
       affiliation: "Temple University"
   title: "HemoDyn-AI: Physics-Guided Residual Machine Learning Surrogates for 3D Hemodynamics in Constricted Arterial Geometries"
   year: 2026
-  institution: "Temple University"
+  publisher:
+    name: "Zenodo"
+  doi: "10.5281/zenodo.24612716"
+  notes: "Preprint"
 
