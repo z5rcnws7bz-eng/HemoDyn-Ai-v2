@@ -163,4 +163,5 @@ The manuscript PDF is [`manuscripts/Paper_1_HemoDyn_AI.pdf`](manuscripts/Paper_1
 - Temple University, Philadelphia, PA, USA
 - Contact: [jace@qevora.dev](mailto:jace@qevora.dev), [jace.roman@temple.edu](mailto:jace.roman@temple.edu)
 - GitHub: [@z5rcnws7bz-eng](https://github.com/z5rcnws7bz-eng)
+- Google Scholar: [Jace E. Roman](https://scholar.google.com/citations?user=FJ5T8KwAAAAJ)
 
