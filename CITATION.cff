@@ -10,6 +10,7 @@ authors:
   - family-names: "Roman"
     given-names: "Jace E."
     affiliation: "Temple University, Philadelphia, PA, USA"
+    orcid: "https://orcid.org/0009-0005-9268-2049"
     email: "jace.roman@temple.edu"
 keywords:
   - hemodynamics
@@ -25,6 +26,7 @@ preferred-citation:
   authors:
     - family-names: "Roman"
       given-names: "Jace E."
+      orcid: "https://orcid.org/0009-0005-9268-2049"
       affiliation: "Temple University"
   title: "HemoDyn-AI: Physics-Guided Residual Machine Learning Surrogates for 3D Hemodynamics in Constricted Arterial Geometries"
   year: 2026
