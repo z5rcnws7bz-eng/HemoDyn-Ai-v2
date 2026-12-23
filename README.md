@@ -103,6 +103,22 @@ HemoDyn-Ai-v2/
 
 ##  Quickstart
 
+### Use the installed Python package
+
+After installing the package from the checkout or a wheel, pass the benchmark
+file from a checkout explicitly if your working directory is elsewhere.
+The wheel ships the Python library. The dataset, pretrained models, and
+reproduction scripts are available from the repository.
+
+```python
+from hemodyn import get_geometry_holdout_split, load_hemodyn_dataset
+
+dataset = load_hemodyn_dataset("/path/to/HemoDyn-Ai-v2/results/data/hemodyn_training_data.npz")
+X_train, y_train, u_train, X_test, y_test, u_test = get_geometry_holdout_split(
+    dataset, held_out_case="50%"
+)
+```
+
 ### 1. Installation
 
 ```bash
@@ -132,6 +148,11 @@ pytest tests/ -v
 ```bash
 jupyter notebook notebooks/
 ```
+
+## Contributing
+
+See [Contributing](CONTRIBUTING.md) for local test commands and ways to help
+improve the benchmark and its reproduction instructions.
 
 ---
 
